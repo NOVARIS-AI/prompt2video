@@ -15,6 +15,16 @@ NOVARIS Video is a browser-based video and 3D creation studio. It includes a Gem
 - MCP endpoint at `/mcp` for studio status, storyboard planning and controlled local render jobs.
 - Optional FFmpeg in the cloud Docker image.
 
+## Phase 2 — Core 3D production engine
+
+- Reusable `production-engine.js` module with a procedural asset registry and deterministic scene-object creation.
+- Expanded procedural assets: arches, staircases, trees, rocks, modular buildings and platforms, alongside the original primitives.
+- Reusable material presets (metal, glass, matte and neon), environment light rigs (cinematic, studio, neon and soft), and camera framing presets (wide, close-up, low angle, top-down and orbit).
+- Three.js studio integration with per-shot selection: each AI Director shot can be loaded independently, including its scene objects, material, lighting, animation and camera direction.
+- Browser-side scene manifest support for inspecting generated asset identity and transforms.
+
+This is a reusable procedural 3D engine foundation, not general-purpose text-to-mesh generation. Complex assets are assembled from geometry generated in the browser. Advanced character skinning, motion capture, physically accurate simulation, and automated multi-shot final rendering remain later phases.
+
 ## 3D rendering
 
 Open `/3d-studio` to create and animate scenes in the browser. Browser preview and WebM export run on the user's device and do not require Blender.
