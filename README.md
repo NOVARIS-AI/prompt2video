@@ -11,6 +11,12 @@ Prompt2Video is a browser-based video creation studio with prompt/storyboard too
 - Optional local bridge (`local-bridge.js`) that can detect Node.js, FFmpeg, Blender, and Python on a paired computer. The bridge only accepts the app's allowlisted procedural motion-render job; it does not expose arbitrary shell execution.
 - FFmpeg support when installed in the deployment environment.
 
+## Real 3D Animation Studio
+
+Open `/3d-studio` for a Three.js WebGL scene builder with orbit controls, procedural 3D objects, animation modes and browser WebM recording. For true local MP4 rendering, pair a desktop computer in MCP Hub and install Blender 4.x and FFmpeg. The local bridge runs a constrained Blender EEVEE scene generator and saves H.264 MP4 files to `Prompt2Video-Local-Renders/` on that computer. User prompts are inserted only as escaped scene-title text and are never executed as code.
+
+The prompt-to-scene builder currently maps cues to curated procedural geometry; rigged characters, sculpting, lip-sync, advanced simulations and arbitrary AI-generated meshes remain future work. Blender rendering requires a paired computer with adequate resources.
+
 ## Requirements
 
 - Node.js 20 or newer recommended.
