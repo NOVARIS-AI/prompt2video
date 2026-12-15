@@ -36,7 +36,7 @@ This is a reusable procedural 3D engine foundation, not general-purpose text-to-
 
 Scope note: this phase provides a procedural, segmented bone-parented character rig. It is not yet a general-purpose skinned-mesh editor, motion-capture retargeter, facial animation suite or custom 3D character sculpting system.
 
-## 3D rendering
+## Phase 4 — AI scene construction and shot direction\n\n- New Gemini endpoint converts the Director storyboard into validated per-shot direction tracks.\n- Each shot receives a duration, camera framing/movement, environment preset, per-character motion and blocking, plus per-object movement cues.\n- The 3D studio can request directions for the complete storyboard, saves them locally, and applies them during deterministic playback as the user switches shots.\n- Direction data is structured and allowlisted; Gemini never supplies executable JavaScript.\n\nScope note: this phase directs the existing procedural assets and segmented rigs. It does not add text-to-mesh generation, facial animation, motion capture, or automated final-film MP4 assembly.\n\n## 3D rendering
 
 Open `/3d-studio` to create and animate scenes in the browser. Browser preview and WebM export run on the user's device and do not require Blender.
 
