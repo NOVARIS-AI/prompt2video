@@ -25,13 +25,24 @@ NOVARIS Video is a browser-based video and 3D creation studio. It includes a Gem
 
 This is a reusable procedural 3D engine foundation, not general-purpose text-to-mesh generation. Complex assets are assembled from geometry generated in the browser. Advanced character skinning, motion capture, physically accurate simulation, and automated multi-shot final rendering remain later phases.
 
+## Phase 3 — Character rigging and animation
+
+- Reusable bone-hierarchy character builder in `production-engine.js`, with pelvis, spine, chest, neck, head, upper arms, forearms, thighs and shins.
+- Character body segments are attached to the rig hierarchy, so animation is driven by named bones rather than rotating one static model.
+- Multiple characters can be placed in one scene and animated together.
+- Selectable motion clips: idle, walk, run, wave, talking gestures and jump.
+- Character appearance controls: cinematic, robot and explorer palettes, plus a custom primary color.
+- AI scene plans that request a `character` now use the reusable rig builder in the studio.
+
+Scope note: this phase provides a procedural, segmented bone-parented character rig. It is not yet a general-purpose skinned-mesh editor, motion-capture retargeter, facial animation suite or custom 3D character sculpting system.
+
 ## 3D rendering
 
 Open `/3d-studio` to create and animate scenes in the browser. Browser preview and WebM export run on the user's device and do not require Blender.
 
 For MP4 rendering, pair a desktop computer in MCP Hub, install Blender 4.x and FFmpeg, and run the local bridge. The bridge accepts only allowlisted render jobs; it does not expose arbitrary shell execution. Rendered files are saved to `Prompt2Video-Local-Renders/` on the paired computer.
 
-The AI Director creates production plans; the 3D scene planner creates validated scene instructions. The current geometry builder still uses curated procedural primitives rather than a general-purpose text-to-3D mesh model. The AI plans the work; actual full-film rendering, asset generation and timeline assembly are later production stages. Rigged character authoring, advanced skeletal tools, physical simulation and production-grade AI scene generation are planned enhancements, not current capabilities.
+The AI Director creates production plans; the 3D scene planner creates validated scene instructions. The current geometry builder still uses curated procedural primitives rather than a general-purpose text-to-3D mesh model. The AI plans the work; actual full-film rendering, asset generation and timeline assembly are later production stages. Custom character sculpting, weighted skin deformation, motion-capture retargeting, facial animation, advanced physics and production-grade AI scene generation remain future enhancements.
 
 ## Deploy to Render
 

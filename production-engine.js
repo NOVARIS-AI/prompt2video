@@ -158,3 +158,114 @@ export function createProductionEngine(THREE, { scene, camera, controls }) {
   }
   return { createAsset, setEnvironment, setCamera, applyMaterial, update, manifest, disposeTree, assetRegistry };
 }
+
+
+// Phase 3: reusable bone-based character rig with deterministic animation clips.
+export function createCharacterRig(THREE, options = {}) {
+  const root = new THREE.Group();
+  root.name = options.name || 'NOVARIS Character';
+  const body = new THREE.MeshStandardMaterial({ color: options.color || '#58c8d8', metalness: .32, roughness: .46 });
+  const accent = new THREE.MeshStandardMaterial({ color: options.accent || '#9c78ff', metalness: .4, roughness: .32 });
+  const makeBone = (name, parent, position) => {
+    const bone = new THREE.Bone();
+    bone.name = name;
+    bone.position.set(...position);
+    parent.add(bone);
+    return bone;
+  };
+  const segment = (parent, material, radius, length, position, scale = [1,1,1]) => {
+    const mesh = new THREE.Mesh(new THREE.CapsuleGeometry(radius, length, 5, 12), material);
+    mesh.position.set(...position);
+    mesh.scale.set(...scale);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    parent.add(mesh);
+    return mesh;
+  };
+  const joint = (parent, material, radius, position, scale = [1,1,1]) => {
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 24, 16), material);
+    mesh.position.set(...position);
+    mesh.scale.set(...scale);
+    mesh.castShadow = true;
+    parent.add(mesh);
+    return mesh;
+  };
+
+  const pelvis = makeBone('Pelvis', root, [0, 1.05, 0]);
+  segment(pelvis, body, .29, .26, [0, .12, 0], [1, .9, .72]);
+  const spine = makeBone('Spine', pelvis, [0, .34, 0]);
+  segment(spine, body, .32, .48, [0, .22, 0], [1, 1, .72]);
+  const chest = makeBone('Chest', spine, [0, .48, 0]);
+  joint(chest, accent, .1, [0, .03, 0]);
+  const neck = makeBone('Neck', chest, [0, .42, 0]);
+  segment(neck, accent, .09, .12, [0, .02, 0]);
+  const head = makeBone('Head', neck, [0, .18, 0]);
+  joint(head, body, .25, [0, .12, 0], [.88, 1.12, .9]);
+  joint(head, accent, .045, [-.09, .15, .21]);
+  joint(head, accent, .045, [.09, .15, .21]);
+
+  const arms = [], legs = [];
+  for (const side of [-1, 1]) {
+    const arm = makeBone(side < 0 ? 'LeftUpperArm' : 'RightUpperArm', chest, [side * .39, .28, 0]);
+    segment(arm, body, .095, .34, [0, -.22, 0]);
+    const forearm = makeBone(side < 0 ? 'LeftForearm' : 'RightForearm', arm, [0, -.48, 0]);
+    segment(forearm, accent, .078, .32, [0, -.19, 0]);
+    joint(forearm, body, .085, [0, -.4, 0]);
+    arms.push({ arm, forearm, side });
+
+    const thigh = makeBone(side < 0 ? 'LeftThigh' : 'RightThigh', pelvis, [side * .17, -.08, 0]);
+    segment(thigh, body, .125, .43, [0, -.28, 0]);
+    const shin = makeBone(side < 0 ? 'LeftShin' : 'RightShin', thigh, [0, -.62, 0]);
+    segment(shin, accent, .09, .42, [0, -.25, 0]);
+    joint(shin, body, .11, [0, -.52, .07], [1, .55, 1.5]);
+    legs.push({ thigh, shin, side });
+  }
+
+  root.position.set(Number(options.x) || 0, Number(options.y ?? -1.2), Number(options.z) || 0);
+  root.userData.characterRig = true;
+  root.userData.motion = 'idle';
+  root.userData.baseY = root.position.y;
+  return { root, bones: { pelvis, spine, chest, neck, head }, arms, legs, body, accent };
+}
+
+export function updateCharacterRig(rig, elapsed, motion = 'idle') {
+  if (!rig) return;
+  const { root, bones, arms, legs } = rig;
+  const t = elapsed;
+  const speed = motion === 'run' ? 8 : motion === 'walk' ? 4.2 : 2.2;
+  const stride = Math.sin(t * speed);
+  const swing = motion === 'run' ? .95 : .62;
+  root.position.y = rig.baseY ?? root.userData.baseY ?? -1.2;
+  bones.spine.rotation.set(0, Math.sin(t * .7) * .035, 0);
+  bones.chest.rotation.z = motion === 'talk' ? Math.sin(t * 3) * .045 : 0;
+  bones.head.rotation.y = Math.sin(t * .8) * .09;
+  bones.head.rotation.x = motion === 'talk' ? Math.sin(t * 2.4) * .06 : 0;
+
+  for (const limb of arms) {
+    limb.forearm.rotation.set(0, 0, 0);
+    if (motion === 'walk' || motion === 'run') limb.arm.rotation.x = stride * swing * -limb.side;
+    else if (motion === 'wave' && limb.side === 1) {
+      limb.arm.rotation.z = -2.15 + Math.sin(t * 5) * .22;
+      limb.forearm.rotation.z = -.25 + Math.sin(t * 5) * .18;
+    } else if (motion === 'talk') {
+      limb.arm.rotation.x = Math.sin(t * 2.8 + limb.side) * .24;
+      limb.arm.rotation.z = limb.side * (.18 + Math.max(0, Math.sin(t * 3 + limb.side)) * .2);
+      limb.forearm.rotation.x = -.25 - Math.max(0, Math.sin(t * 3 + limb.side)) * .25;
+    } else {
+      limb.arm.rotation.set(0, 0, limb.side * .06);
+    }
+  }
+  for (const limb of legs) {
+    if (motion === 'walk' || motion === 'run') {
+      limb.thigh.rotation.x = stride * swing * limb.side;
+      limb.shin.rotation.x = Math.max(0, -stride * limb.side) * (motion === 'run' ? .9 : .55);
+    } else if (motion === 'jump') {
+      limb.thigh.rotation.x = -.48;
+      limb.shin.rotation.x = .72;
+    } else {
+      limb.thigh.rotation.set(0, 0, 0);
+      limb.shin.rotation.set(0, 0, 0);
+    }
+  }
+  if (motion === 'jump') root.position.y += Math.abs(Math.sin(t * 2.8)) * .95;
+}
