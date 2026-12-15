@@ -36,7 +36,17 @@ This is a reusable procedural 3D engine foundation, not general-purpose text-to-
 
 Scope note: this phase provides a procedural, segmented bone-parented character rig. It is not yet a general-purpose skinned-mesh editor, motion-capture retargeter, facial animation suite or custom 3D character sculpting system.
 
-## Phase 4 — AI scene construction and shot direction\n\n- New Gemini endpoint converts the Director storyboard into validated per-shot direction tracks.\n- Each shot receives a duration, camera framing/movement, environment preset, per-character motion and blocking, plus per-object movement cues.\n- The 3D studio can request directions for the complete storyboard, saves them locally, and applies them during deterministic playback as the user switches shots.\n- Direction data is structured and allowlisted; Gemini never supplies executable JavaScript.\n\nScope note: this phase directs the existing procedural assets and segmented rigs. It does not add text-to-mesh generation, facial animation, motion capture, or automated final-film MP4 assembly.\n\n## 3D rendering
+## Phase 4 — AI scene construction and shot direction\n\n- New Gemini endpoint converts the Director storyboard into validated per-shot direction tracks.\n- Each shot receives a duration, camera framing/movement, environment preset, per-character motion and blocking, plus per-object movement cues.\n- The 3D studio can request directions for the complete storyboard, saves them locally, and applies them during deterministic playback as the user switches shots.\n- Direction data is structured and allowlisted; Gemini never supplies executable JavaScript.\n\nScope note: this phase directs the existing procedural assets and segmented rigs. It does not add text-to-mesh generation, facial animation, motion capture, or automated final-film MP4 assembly.\n\n## Phase 5 — Automated multi-shot rendering
+
+- Adds a secure `/api/production/render` queue that accepts a bounded 1–8 shot Director storyboard and allowlisted scene geometry; it does not accept executable code.
+- Adds a **Render complete film (MP4)** action in the 3D Studio. The studio submits all shots and polls the paired-computer queue.
+- The paired local bridge renders each storyboard shot as a separate H.264 MP4 with Blender EEVEE Next, applies available AI camera and object-motion cues, then concatenates the clips with FFmpeg.
+- The finished MP4 is uploaded over the authenticated bridge connection and can be previewed or downloaded from the studio.
+- Rendering runs on the paired desktop, not the Render web service. The paired computer must have Blender and FFmpeg installed and the bridge process running.
+
+Scope note: this phase renders existing procedural scene instructions into separate shot clips and assembles a silent MP4. It does not yet generate spoken dialogue, music, sound effects, arbitrary text-to-mesh assets, or advanced character performance. The completed video is held in the server's in-memory job store, so a Render restart clears it; durable cloud storage and long-term job recovery remain later work.
+
+## 3D rendering
 
 Open `/3d-studio` to create and animate scenes in the browser. Browser preview and WebM export run on the user's device and do not require Blender.
 
