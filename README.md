@@ -1,8 +1,12 @@
 # NOVARIS Video
 
-NOVARIS Video is a browser-based video and 3D creation studio. It includes prompt/storyboard tools, offline Canvas + MediaRecorder motion rendering, a Three.js real-time 3D workspace, and an optional paired-computer Blender renderer.
+NOVARIS Video is a browser-based video and 3D creation studio. It includes a Gemini-powered AI Film Director, an invisible virtual-production planning layer, offline Canvas + MediaRecorder motion rendering, a Three.js real-time 3D workspace, and an optional paired-computer Blender renderer.
 
 ## Current capabilities
+
+- Gemini AI Film Director: converts a creative brief into a structured 3–8 scene production plan with shot descriptions, action, camera direction, lighting, environments, characters, objects and audio direction.
+- Gemini-powered 3D scene planner: converts a scene prompt into validated procedural scene instructions for the Three.js studio.
+- The Director and scene planner use the Gemini key already configured in Render. Supported existing environment names are `GEMINI_API_KEY`, `GOOGLE_API_KEY`, `GOOGLE_GENERATIVE_AI_API_KEY`, and `GOOGLE_AI_API_KEY`; no OpenAI key is required for these workflows.
 
 - Main AI video studio with configured provider integrations.
 - Offline Motion Studio with procedural motion graphics and WebM export.
@@ -17,7 +21,7 @@ Open `/3d-studio` to create and animate scenes in the browser. Browser preview a
 
 For MP4 rendering, pair a desktop computer in MCP Hub, install Blender 4.x and FFmpeg, and run the local bridge. The bridge accepts only allowlisted render jobs; it does not expose arbitrary shell execution. Rendered files are saved to `Prompt2Video-Local-Renders/` on the paired computer.
 
-The prompt-to-scene builder maps prompt cues to curated procedural geometry. It is not yet a general-purpose text-to-3D model generator. Rigged character authoring, advanced skeletal tools, physical simulation and production-grade AI scene generation are planned enhancements, not current capabilities.
+The AI Director creates production plans; the 3D scene planner creates validated scene instructions. The current geometry builder still uses curated procedural primitives rather than a general-purpose text-to-3D mesh model. The AI plans the work; actual full-film rendering, asset generation and timeline assembly are later production stages. Rigged character authoring, advanced skeletal tools, physical simulation and production-grade AI scene generation are planned enhancements, not current capabilities.
 
 ## Deploy to Render
 
@@ -38,9 +42,8 @@ Required for persistent projects and uploaded assets:
 - `DATABASE_URL`: PostgreSQL connection string.
 - `S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET`: S3-compatible object storage.
 
-Optional provider and payment secrets:
+Optional media and payment secrets:
 
-- `OPENAI_API_KEY`
 - `REPLICATE_API_TOKEN`
 - `HF_TOKEN`
 - `PAYSTACK_SECRET_KEY`
