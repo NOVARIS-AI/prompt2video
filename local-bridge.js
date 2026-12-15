@@ -79,9 +79,10 @@ for idx,shot in enumerate(shots):
  elif any(w in text for w in ['space','galaxy','planet','cosmic']):accent='#9872ff'
  elif any(w in text for w in ['ocean','sea','underwater','water']):accent='#32a9dc'
  objects=shot.get('scene3D',{}).get('objects',[])
+ rendered_objects=[]
  if objects:
   for oi,obj in enumerate(objects):
-   o=add_shape(obj.get('shape','sphere'),(obj.get('x',0),obj.get('y',0),obj.get('z',0)),obj.get('scale',1),obj.get('color',accent),'Asset %02d'%oi)
+   o=add_shape(obj.get('shape','sphere'),(obj.get('x',0),obj.get('y',0),obj.get('z',0)),obj.get('scale',1),obj.get('color',accent),'Asset %02d'%oi);rendered_objects.append(o)
  else:
   if any(w in text for w in ['city','building','tower','architecture']):
    for k in range(7):
@@ -92,6 +93,20 @@ for idx,shot in enumerate(shots):
    add_shape('sphere',(0,.2,0),1.1,accent,'Hero energy object')
    add_shape('torus',(0,.2,0),1.65,'#9475ff','Energy ring')
    for k in range(5):add_shape('box',((k-2)*1.6,-.6,-1.5),.45,'#e1a85c','Set piece %d'%k)
+ # Apply Gemini shot-direction object tracks to matching procedural assets.
+ direction=directions[idx] if idx<len(directions) else {}
+ for cue in direction.get('objects',[]):
+  oi=int(cue.get('index',-1))
+  if oi<0 or oi>=len(rendered_objects):continue
+  obj=rendered_objects[oi];motion=cue.get('motion','static')
+  if motion=='move':
+   a=cue.get('from',{});z=cue.get('to',{})
+   obj.location=(float(a.get('x',obj.location.x)),float(a.get('y',obj.location.y)),float(a.get('z',obj.location.z)));obj.keyframe_insert(data_path='location',frame=1)
+   obj.location=(float(z.get('x',obj.location.x)),float(z.get('y',obj.location.y)),float(z.get('z',obj.location.z)));obj.keyframe_insert(data_path='location',frame=frames)
+  elif motion=='spin':
+   obj.rotation_euler.z+=math.tau;obj.keyframe_insert(data_path='rotation_euler',frame=frames)
+  elif motion=='bounce':
+   base=obj.location.y;obj.location.y=base+.8;obj.keyframe_insert(data_path='location',frame=max(2,frames//2));obj.location.y=base;obj.keyframe_insert(data_path='location',frame=frames)
  # stage floor
  bpy.ops.mesh.primitive_plane_add(size=80,location=(0,-1.35,0));bpy.context.object.data.materials.append(mat('Stage floor',(.018,.025,.05),.25,.7))
  # camera and cinematic lighting
@@ -115,7 +130,7 @@ for idx,shot in enumerate(shots):
 # Concatenate shot MP4s without re-encoding; all clips share dimensions, fps and codec.
 listfile=os.path.join(outdir,'novaris-concat-list.txt')
 with open(listfile,'w',encoding='utf8') as f:
- for clip in clips:f.write("file '%s'\\n"%clip.replace("'","'\\''"))
+ for clip in clips:f.write("file '%s'\n"%clip.replace("'","'\\''"))
 with open(os.path.join(outdir,'novaris-shot-manifest.json'),'w',encoding='utf8') as f:json.dump({'shots':len(clips),'clips':clips},f)
 `;}
 async function renderTimeline(j,out){if(spawnSync('blender',['--version'],{encoding:'utf8',timeout:5000}).status!==0)throw Error('Blender not found on PATH.');if(spawnSync('ffmpeg',['-version'],{encoding:'utf8',timeout:5000}).status!==0)throw Error('FFmpeg is required for MP4 export.');const shots=Array.isArray(j.scenes)?j.scenes.slice(0,8):[];if(!shots.length)throw Error('No storyboard shots were supplied.');const py=path.join(out,'novaris-film-'+j.id+'.py'),list=path.join(out,'novaris-concat-list.txt'),file=path.join(out,'novaris-film-'+j.id+'.mp4');fs.writeFileSync(py,makeTimelineScript(j,out),{mode:0o600});const render=spawnSync('blender',['-b','--python',py],{encoding:'utf8',timeout:1800000,maxBuffer:12*1024*1024});try{fs.unlinkSync(py)}catch{}if(render.status!==0||!fs.existsSync(list))throw Error((render.stderr||render.stdout||'Blender multi-shot render failed').slice(-1400));const concat=spawnSync('ffmpeg',['-y','-f','concat','-safe','0','-i',list,'-c','copy','-movflags','+faststart',file],{encoding:'utf8',timeout:300000,maxBuffer:4*1024*1024});if(concat.status!==0||!fs.existsSync(file))throw Error((concat.stderr||concat.stdout||'FFmpeg could not assemble the film').slice(-1200));const bytes=fs.statSync(file).size;return {file,bytes,machine:os.hostname(),engine:'Blender EEVEE Next + FFmpeg',format:'MP4/H.264',shots:shots.length,durationSeconds:shots.reduce((n,s)=>n+(Number(s.durationSeconds)||6),0)}}
