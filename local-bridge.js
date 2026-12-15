@@ -46,6 +46,7 @@ def mat(name,color,metal=.35,rough=.32,emission=0):
  return m
 def clear():
  bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
+current_frames=144
 def add_shape(shape,loc,scale,color,name):
  c=tuple(int(color.lstrip('#')[i:i+2],16)/255 for i in (0,2,4));m=mat(name+' material',c,emission=.25 if name.lower().find('energy')>=0 else 0)
  x,y,z=loc;s=max(.2,min(2.5,float(scale)))
@@ -59,7 +60,7 @@ def add_shape(shape,loc,scale,color,name):
  elif shape in ('arch','stairs','building','platform','box','rock','knot'):
   bpy.ops.mesh.primitive_cube_add(size=2,location=(x,y,z));bpy.context.object.scale=(s,s*.55,s*.8)
  else:bpy.ops.mesh.primitive_uv_sphere_add(segments=24,ring_count=12,radius=s,location=(x,y,z))
- o=bpy.context.object;o.name=name;o.data.materials.append(m);o.keyframe_insert(data_path='rotation_euler',frame=1);o.rotation_euler.z+=math.tau*.35;o.keyframe_insert(data_path='rotation_euler',frame=999)
+ o=bpy.context.object;o.name=name;o.data.materials.append(m);o.keyframe_insert(data_path='rotation_euler',frame=1);o.rotation_euler.z+=math.tau*.35;o.keyframe_insert(data_path='rotation_euler',frame=current_frames)
  if o.animation_data:
   for fc in o.animation_data.action.fcurves:
    for kp in fc.keyframe_points:kp.interpolation='LINEAR'
@@ -68,7 +69,7 @@ def aim(cam,target):cam.rotation_euler=(Vector(target)-cam.location).to_track_qu
 clips=[]
 for idx,shot in enumerate(shots):
  clear()
- duration=max(2,min(20,float(shot.get('durationSeconds',6))));frames=int(duration*24)
+ duration=max(2,min(20,float(shot.get('durationSeconds',6))));frames=int(duration*24);current_frames=frames
  scene=bpy.context.scene;scene.render.engine='BLENDER_EEVEE_NEXT';scene.render.resolution_x=1920 if res==1080 else 1280;scene.render.resolution_y=1080 if res==1080 else 720;scene.render.resolution_percentage=100;scene.render.fps=24;scene.frame_start=1;scene.frame_end=frames
  scene.render.image_settings.file_format='FFMPEG';scene.render.ffmpeg.format='MPEG4';scene.render.ffmpeg.codec='H264';scene.render.ffmpeg.constant_rate_factor='MEDIUM';scene.render.filepath=os.path.join(outdir,'shot-%02d.mp4'%(idx+1));scene.world.color=(.018,.022,.05)
  text=(shot.get('visualPrompt','')+' '+shot.get('environment','')).lower()
