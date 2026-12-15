@@ -1,62 +1,80 @@
-# Prompt 2 Real Video
+# NOVARIS Video
 
-Prompt2Video is a browser-based video creation studio with prompt/storyboard tools, local Canvas + MediaRecorder motion rendering, and an optional MCP-connected local-computer bridge.
+NOVARIS Video is a browser-based video and 3D creation studio. It includes prompt/storyboard tools, offline Canvas + MediaRecorder motion rendering, a Three.js real-time 3D workspace, and an optional paired-computer Blender renderer.
 
-## Features
+## Current capabilities
 
-- Existing Prompt2Video web studio and AI provider integrations.
-- Offline Motion Studio: procedural Canvas animation and WebM export in the browser.
-- Motion modes including story motion, kinetic graphics, procedural 3D-style illusions, image motion, and audio visualizer.
-- MCP endpoint at `/mcp` with tools for studio status, storyboard planning, FFmpeg capability checks, local bridge status, local render jobs, and job status.
-- Optional local bridge (`local-bridge.js`) that can detect Node.js, FFmpeg, Blender, and Python on a paired computer. The bridge only accepts the app's allowlisted procedural motion-render job; it does not expose arbitrary shell execution.
-- FFmpeg support when installed in the deployment environment.
+- Main AI video studio with configured provider integrations.
+- Offline Motion Studio with procedural motion graphics and WebM export.
+- Three.js 3D scene builder at `/3d-studio`, with orbit controls, procedural geometry, animation modes and browser WebM recording.
+- Optional Blender EEVEE Next MP4 rendering on a paired desktop computer.
+- MCP endpoint at `/mcp` for studio status, storyboard planning and controlled local render jobs.
+- Optional FFmpeg in the cloud Docker image.
 
-## Real 3D Animation Studio
+## 3D rendering
 
-Open `/3d-studio` for a Three.js WebGL scene builder with orbit controls, procedural 3D objects, animation modes and browser WebM recording. For true local MP4 rendering, pair a desktop computer in MCP Hub and install Blender 4.x and FFmpeg. The local bridge runs a constrained Blender EEVEE scene generator and saves H.264 MP4 files to `Prompt2Video-Local-Renders/` on that computer. User prompts are inserted only as escaped scene-title text and are never executed as code.
+Open `/3d-studio` to create and animate scenes in the browser. Browser preview and WebM export run on the user's device and do not require Blender.
 
-The prompt-to-scene builder currently maps cues to curated procedural geometry; rigged characters, sculpting, lip-sync, advanced simulations and arbitrary AI-generated meshes remain future work. Blender rendering requires a paired computer with adequate resources.
+For MP4 rendering, pair a desktop computer in MCP Hub, install Blender 4.x and FFmpeg, and run the local bridge. The bridge accepts only allowlisted render jobs; it does not expose arbitrary shell execution. Rendered files are saved to `Prompt2Video-Local-Renders/` on the paired computer.
 
-## Requirements
+The prompt-to-scene builder maps prompt cues to curated procedural geometry. It is not yet a general-purpose text-to-3D model generator. Rigged character authoring, advanced skeletal tools, physical simulation and production-grade AI scene generation are planned enhancements, not current capabilities.
 
-- Node.js 20 or newer recommended.
-- npm.
-- FFmpeg is optional for cloud-side FFmpeg features; install it in the host/container if needed.
+## Deploy to Render
 
-## Run
+This repository now includes a Render Blueprint at `render.yaml`.
+
+1. Push or merge this repository to GitHub.
+2. In Render, choose **New → Blueprint** and connect `NOVARIS-AI/prompt2video`.
+3. Select the repository's `render.yaml` and create the service.
+4. Configure the required secrets and storage connections in the Render service environment.
+5. Wait for the deploy and verify `/api/health` and `/3d-studio`.
+
+The Blueprint creates a Docker-based web service named `novaris-video`, uses the included Dockerfile, and checks health at `/api/health`. The startup script adapts the legacy server to Render's runtime `PORT` and fixes the local bridge download path.
+
+### Environment variables
+
+Required for persistent projects and uploaded assets:
+
+- `DATABASE_URL`: PostgreSQL connection string.
+- `S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET`: S3-compatible object storage.
+
+Optional provider and payment secrets:
+
+- `OPENAI_API_KEY`
+- `REPLICATE_API_TOKEN`
+- `HF_TOKEN`
+- `PAYSTACK_SECRET_KEY`
+
+Add secrets in Render's dashboard; never commit credentials. The app's in-memory local pairing and render queue are not durable across restarts or multiple instances. Keep one web instance for local-bridge use until queue persistence is implemented. For durable multi-instance production, move jobs and pairing state into PostgreSQL/Redis and store outputs in S3-compatible storage.
+
+## Pair a local Blender computer
+
+1. Open MCP Hub in the deployed app and choose **Pair a computer**.
+2. Download `local-bridge.js` from the app.
+3. On the desktop computer, set `PROMPT2VIDEO_URL` to the Render service URL and run `node local-bridge.js`.
+4. Enter the short-lived pairing code and keep the bridge running.
+
+Example:
+
+```bash
+PROMPT2VIDEO_URL=https://YOUR-SERVICE.onrender.com node local-bridge.js
+```
+
+Pairing codes and bridge tokens are runtime credentials. Never commit them.
+
+## Run locally
 
 ```bash
 npm ci
 npm start
 ```
 
-The server listens on port `8080` by default and binds to `0.0.0.0`.
+Node.js 20+ is recommended. The server listens on `PORT` when provided, otherwise port 8080.
 
-## Configuration and secrets
+## Limitations and honest status
 
-Configure provider credentials as environment variables/secrets in the deployment host. Do not commit API keys, tokens, `.env` files, credential files, logs, generated media, or private pairing tokens.
-
-The application may use configured OpenAI, Replicate, and other provider credentials for its existing API-powered features. The offline browser renderer does not require a video-generation API.
-
-## MCP
-
-The Streamable HTTP JSON-RPC endpoint is `/mcp`. Use an MCP client that supports Streamable HTTP. Available tools are returned by `tools/list`.
-
-## Optional local computer bridge
-
-1. Open MCP Hub in the deployed app and choose **Pair a computer**.
-2. Download `local-bridge.js` from `/local-bridge.js` or use this repository copy.
-3. On the computer, run `node local-bridge.js` and enter the short-lived pairing code.
-4. Keep the bridge process running while local jobs are needed.
-
-The bridge saves generated MP4 files to `Prompt2Video-Local-Renders/` on the computer. Pairing codes and bridge tokens are runtime credentials; never commit them.
-
-## Deployment
-
-Deploy as a Node.js service with `npm ci` followed by `npm start`, exposing port `8080`. Configure secrets in the hosting provider dashboard, not in source control.
-
-GitHub Actions deploys pushes to `main` to the existing BasicDeploy production container. The workflow requires the repository Actions secret `BASICDEPLOY_API_KEY`. Manual runs are also available from the Actions tab.
-
-## Limitations
-
-Procedural Canvas motion and the local bridge's sample FFmpeg renderer create designed motion graphics, not photorealistic generative video. Blender and Python are currently detected by the bridge but their full render pipelines are not yet wired into the application. Browser `MediaRecorder` and audio capture support varies by browser/device.
+- Browser WebGL rendering depends on the user's device and browser capabilities.
+- Browser recording exports WebM; MP4 encoding is handled by the paired Blender/FFmpeg computer.
+- The cloud Docker image includes FFmpeg, but not Blender. Heavy 3D rendering should run on a paired desktop rather than a small web instance.
+- Render's filesystem is ephemeral unless a paid persistent disk is attached. Use PostgreSQL and S3-compatible object storage for persistent project data and uploaded media.
+- Full text-to-mesh generation, character rigging UI, advanced physics and AI-directed 3D scene construction require further implementation.
